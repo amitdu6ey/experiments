@@ -6,6 +6,7 @@ on:
     paths:
       - 'pokemon/**'
       - 'hop-box/**'
+      - 'journal/**'
       - '.github/workflows/deploy-pokemon.yml'
   workflow_dispatch:
 
@@ -39,6 +40,8 @@ jobs:
           cp -r pokemon/. _site/exp/pokedex/
           mkdir -p _site/exp/hop-box
           cp -r hop-box/. _site/exp/hop-box/
+          mkdir -p _site/exp/journal
+          cp -r journal/. _site/exp/journal/
           # Root redirect → /exp/pokedex/
           cat > _site/index.html <<'EOF'
           <!DOCTYPE html>
