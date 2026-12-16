@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Hop Box</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1f2a;color:#fff;font-family:system-ui,sans-serif;touch-action:manipulation}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  canvas{background:#e8f1ff;border-radius:12px;max-width:96vw;height:auto}
+  p{margin:0;opacity:.8;font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="c" width="720" height="260"></canvas>
+<p>Space, ↑ or tap to jump. Jump over the blocks.</p>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const G=0.7,JUMP=-12.5,GROUND=220;
+let p,obs,speed,score,best=+localStorage.getItem('hopbest')||0,over,started,t;
+function reset(){p={x:70,y:GROUND-30,w:30,h:30,vy:0};obs=[];speed=6;score=0;over=false;t=0}
+function jump(){if(!started){started=true;return}if(over){reset();return}if(p.y>=GROUND-p.h-0.5)p.vy=JUMP}
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump()}});
+c.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+function step(){
+  if(started&&!over){
+    t++;p.vy+=G;p.y+=p.vy;if(p.y>GROUND-p.h){p.y=GROUND-p.h;p.vy=0}
+    if(t%Math.max(45,95-Math.floor(score/5))===0||obs.length===0){const h=20+Math.random()*30;obs.push({x:c.width,y:GROUND-h,w:18+Math.random()*14,h})}
+    for(const o of obs){o.x-=speed;if(p.x<o.x+o.w&&p.x+p.w>o.x&&p.y<o.y+o.h&&p.y+p.h>o.y){over=true;if(score>best){best=score;localStorage.setItem('hopbest',best)}}}
+    if(obs.length&&obs[0].x+obs[0].w<0){obs.shift();score++;speed+=0.15}
+  }
+  x.clearRect(0,0,c.width,c.height);
+  x.fillStyle='#7bc67b';x.fillRect(0,GROUND,c.width,c.height-GROUND);
+  x.fillStyle='#ff7a45';x.fillRect(p.x,p.y,p.w,p.h);
+  x.fillStyle='#1b1f2a';x.fillRect(p.x+19,p.y+8,5,5);
+  x.fillStyle='#5b4bd6';for(const o of obs)x.fillRect(o.x,o.y,o.w,o.h);
+  x.fillStyle='#1b1f2a';x.font='bold 18px system-ui';x.textAlign='right';x.fillText('Score '+score+'   Best '+best,c.width-16,30);
+  x.textAlign='center';x.font='bold 24px system-ui';
+  if(!started)x.fillText('Hop Box: tap or press Space to start',c.width/2,110);
+  else if(over)x.fillText('Game over! Tap or Space to retry',c.width/2,110);
+  requestAnimationFrame(step);
+}
+reset();step();
+</script>
+</body>
+</html>
