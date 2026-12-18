@@ -1,0 +1,62 @@
+name: Journal comments
+
+# Keeps one comment thread (GitHub issue) per journal day and closes it after 5 comments.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'journal/entries/**'
+      - '.github/workflows/journal-comments.yml'
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: journal-comments
+  cancel-in-progress: false
+
+jobs:
+  threads:
+    if: github.event_name != 'issue_comment'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make a thread for each day
+        run: |
+          gh api -X POST "repos/$REPO/labels" -f name=journal-comments -f color=b5452f \
+            -f description="Comment thread for a trip journal day" >/dev/null 2>&1 || true
+          existing=$(gh api "repos/$REPO/issues?labels=journal-comments&state=all&per_page=100" --jq '.[].title')
+          for f in journal/entries/*.js; do
+            day=$(grep -oE '^\s*day:\s*[0-9]+' "$f" | grep -oE '[0-9]+' | head -1)
+            [ -z "$day" ] && continue
+            title="journal day-$day"
+            if ! grep -qxF "$title" <<< "$existing"; then
+              gh api -X POST "repos/$REPO/issues" -f title="$title" -f labels[]=journal-comments \
+                -f body="Comments for Day $day of the trip journal. Up to 5 comments; the thread closes after the fifth." >/dev/null
+              echo "Created $title"
+            fi
+          done
+
+  cap:
+    if: github.event_name == 'issue_comment' && contains(github.event.issue.labels.*.name, 'journal-comments')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUM: ${{ github.event.issue.number }}
+    steps:
+      - name: Close the thread after 5 comments
+        run: |
+          count=$(gh api "repos/$REPO/issues/$NUM" --jq '.comments')
+          echo "comments: $count"
+          if [ "$count" -ge 5 ]; then
+            gh api -X PUT "repos/$REPO/issues/$NUM/lock" -f lock_reason=resolved
+            echo "Locked"
+          fi

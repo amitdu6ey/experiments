@@ -118,6 +118,7 @@
 
     bindLightbox();
     bindProgress();
+    loadAllComments();
     if (location.hash) {
       var el = document.querySelector(location.hash);
       if (el) el.scrollIntoView();
@@ -180,37 +181,79 @@
       '</article>';
   }
 
-  // ---------- comments (utterances: each day is one GitHub issue) ----------
+  // ---------- comments ----------
+  // Each day's comments live in a GitHub issue titled "<prefix> day-N" (label: journal-comments),
+  // read through the public GitHub API and drawn in the journal's own style. Max 5 per day:
+  // a workflow locks the issue after the fifth comment.
+  var MAX_COMMENTS = 5;
   function commentsBlock(e) {
     var c = state.trip.comments;
     if (!c || !c.repo) return '';
-    return '<section class="comments">' +
-      '<h3 class="comments-title">' + inline(e.commentPrompt || 'Leave a note for this day') + '</h3>' +
-      '<p class="comments-hint">Comments need a free GitHub sign-in.</p>' +
-      '<button class="comments-btn" data-day="' + e.day + '">Show comments</button>' +
-      '<div class="comments-box" id="comments-day-' + e.day + '"></div>' +
+    return '<section class="comments" data-day="' + e.day + '">' +
+      '<div class="comments-head"><h3 class="comments-title">' + inline(e.commentPrompt || 'Notes from friends') + '</h3>' +
+      '<span class="comments-count" aria-live="polite"></span></div>' +
+      '<ol class="comment-list"><li class="comment-empty">Loading notes&hellip;</li></ol>' +
+      '<div class="comments-foot"></div>' +
       '</section>';
   }
-  function loadComments(btn) {
-    var c = state.trip.comments;
-    var day = btn.getAttribute('data-day');
-    var box = document.getElementById('comments-day-' + day);
-    if (!box || box.childNodes.length) return;
-    var s = document.createElement('script');
-    s.src = 'https://utteranc.es/client.js';
-    s.async = true;
-    s.crossOrigin = 'anonymous';
-    s.setAttribute('repo', c.repo);
-    s.setAttribute('issue-term', (c.prefix || 'journal') + ' day-' + day);
-    s.setAttribute('theme', 'preferred-color-scheme');
-    if (c.label) s.setAttribute('label', c.label);
-    box.appendChild(s);
-    btn.hidden = true;
+  function ago(iso) {
+    var d = new Date(iso), s = (Date.now() - d) / 1000;
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    if (s < 7 * 86400) return Math.floor(s / 86400) + ' d ago';
+    return d.getDate() + ' ' + MONTHS[d.getMonth()];
   }
-  document.addEventListener('click', function (ev) {
-    var btn = ev.target.closest && ev.target.closest('.comments-btn');
-    if (btn) loadComments(btn);
-  });
+  function dots(n) {
+    var out = '';
+    for (var i = 0; i < MAX_COMMENTS; i++) out += '<i class="' + (i < n ? 'on' : '') + '"></i>';
+    return '<span class="dots" aria-hidden="true">' + out + '</span>';
+  }
+  function drawComments(sec, issue, list) {
+    var n = Math.min(list.length, MAX_COMMENTS);
+    var full = n >= MAX_COMMENTS || (issue && issue.locked);
+    sec.querySelector('.comments-count').innerHTML = dots(n) + '<span>' + n + ' of ' + MAX_COMMENTS + '</span>';
+    sec.querySelector('.comment-list').innerHTML = n
+      ? list.slice(0, MAX_COMMENTS).map(function (c, i) {
+          return '<li class="comment" style="--tilt:' + (i % 2 ? .5 : -.5) + 'deg">' +
+            '<img class="avatar" src="' + esc(c.user.avatar_url) + '&s=72" alt="" loading="lazy" width="36" height="36" />' +
+            '<div class="comment-main"><p class="comment-who"><span class="comment-name">' + esc(c.user.login) + '</span>' +
+            '<time datetime="' + esc(c.created_at) + '">' + ago(c.created_at) + '</time></p>' +
+            '<div class="comment-text">' + paragraphs(c.body || '') + '</div></div></li>';
+        }).join('')
+      : '<li class="comment-empty">No notes yet. Be the first.</li>';
+    var foot = sec.querySelector('.comments-foot');
+    if (!issue) foot.innerHTML = '<p class="comments-hint">Comments open for this day soon.</p>';
+    else if (full) foot.innerHTML = '<p class="comments-closed">That&rsquo;s five. Notes are closed for this day.</p>';
+    else foot.innerHTML =
+      '<a class="comments-btn" href="' + esc(issue.html_url) + '#new_comment_field" target="_blank" rel="noopener">Add your note</a>' +
+      '<p class="comments-hint">Opens GitHub, where you sign in to post. ' + (MAX_COMMENTS - n) + ' spot' + (MAX_COMMENTS - n === 1 ? '' : 's') + ' left.</p>';
+  }
+  function getJSON(url) {
+    return fetch(url, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function loadAllComments() {
+    var c = state.trip.comments;
+    if (!c || !c.repo || !window.fetch) return;
+    var api = 'https://api.github.com/repos/' + c.repo;
+    var secs = [].slice.call(document.querySelectorAll('.comments'));
+    getJSON(api + '/issues?labels=journal-comments&state=all&per_page=100').then(function (issues) {
+      var byTitle = {};
+      issues.forEach(function (i) { byTitle[i.title] = i; });
+      secs.forEach(function (sec) {
+        var issue = byTitle[(c.prefix || 'journal') + ' day-' + sec.getAttribute('data-day')];
+        if (!issue || !issue.comments) return drawComments(sec, issue, []);
+        getJSON(issue.comments_url + '?per_page=' + MAX_COMMENTS)
+          .then(function (list) { drawComments(sec, issue, list); })
+          .catch(function () { drawComments(sec, issue, []); });
+      });
+    }).catch(function () {
+      secs.forEach(function (sec) {
+        sec.querySelector('.comment-list').innerHTML = '<li class="comment-empty">Notes couldn&rsquo;t load right now. Try again in a bit.</li>';
+      });
+    });
+  }
 
   // ---------- lightbox ----------
   function bindLightbox() {
