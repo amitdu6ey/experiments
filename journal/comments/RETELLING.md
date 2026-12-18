@@ -34,9 +34,10 @@ retold here, in `notes.json`.
 
 ## How a note gets retold
 
-- Fast path: an Apps Script on the Form starts the "Journal - retell a reader note"
-  workflow (`.github/workflows/journal-note.yml`) on every submit. It retells the note
-  with `journal/comments/retell.mjs` (GitHub Models, these rules), commits
-  `notes.json` to main and republishes. About a minute end to end.
+- Fast path: an Apps Script on the Form ("Trip journal notes") fires the Claude routine
+  "Trip journal: retell new notes" through its API trigger on every submit (at most
+  once every 30 seconds; a later note in that window gets one follow-up fire). The
+  routine reads the sheet, retells new rows by these rules, commits `notes.json` to
+  main, and the site republishes.
 - The page reads `notes.json` from the repo through the GitHub API, so a retold note
   shows before the site finishes republishing. The published copy is the fallback.
