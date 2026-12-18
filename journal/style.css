@@ -271,6 +271,19 @@ img { display: block; max-width: 100%; }
 .footer { text-align: center; padding: 3rem 1.4rem 4rem; color: var(--ink-faint); font-size: .9rem; }
 .footer-mark { font-size: 1.6rem; margin: 0 0 .4rem; color: var(--accent); }
 
+/* ---------- comments ---------- */
+.comments { margin-top: 2.2rem; padding: 1.2rem 1.2rem 1rem; background: var(--card); box-shadow: var(--shadow); border-radius: 2px; }
+.comments-title { font-family: var(--hand); font-weight: 700; font-size: 1.7rem; line-height: 1.15; color: var(--accent-2); margin: 0; }
+.comments-hint { font-size: .85rem; color: var(--ink-faint); margin: .2rem 0 .8rem; }
+.comments-btn {
+  font: inherit; font-size: .9rem; letter-spacing: .06em; cursor: pointer;
+  min-height: 44px; padding: .5rem 1.2rem; border-radius: 999px;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent);
+}
+.comments-btn:hover { background: var(--accent); color: var(--card); }
+.comments-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.comments-box .utterances { max-width: none; }
+
 /* ---------- lightbox ---------- */
 .lightbox {
   position: fixed; inset: 0; z-index: 50;

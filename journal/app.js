@@ -171,6 +171,7 @@
       '</header>' +
       '<div class="entry-body">' + body + '</div>' +
       (e.signoff ? '<p class="signoff">' + inline(e.signoff) + '</p>' : '') +
+      commentsBlock(e) +
       '<nav class="entry-nav">' +
         (prev ? '<a href="#day-' + prev.day + '">&larr; ' + (prev.label ? esc(prev.label) : 'Day ' + pad(prev.day)) + '</a>' : '<span></span>') +
         '<a href="#contents">All days</a>' +
@@ -178,6 +179,38 @@
       '</nav>' +
       '</article>';
   }
+
+  // ---------- comments (utterances: each day is one GitHub issue) ----------
+  function commentsBlock(e) {
+    var c = state.trip.comments;
+    if (!c || !c.repo) return '';
+    return '<section class="comments">' +
+      '<h3 class="comments-title">' + inline(e.commentPrompt || 'Leave a note for this day') + '</h3>' +
+      '<p class="comments-hint">Comments need a free GitHub sign-in.</p>' +
+      '<button class="comments-btn" data-day="' + e.day + '">Show comments</button>' +
+      '<div class="comments-box" id="comments-day-' + e.day + '"></div>' +
+      '</section>';
+  }
+  function loadComments(btn) {
+    var c = state.trip.comments;
+    var day = btn.getAttribute('data-day');
+    var box = document.getElementById('comments-day-' + day);
+    if (!box || box.childNodes.length) return;
+    var s = document.createElement('script');
+    s.src = 'https://utteranc.es/client.js';
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.setAttribute('repo', c.repo);
+    s.setAttribute('issue-term', (c.prefix || 'journal') + ' day-' + day);
+    s.setAttribute('theme', 'preferred-color-scheme');
+    if (c.label) s.setAttribute('label', c.label);
+    box.appendChild(s);
+    btn.hidden = true;
+  }
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest && ev.target.closest('.comments-btn');
+    if (btn) loadComments(btn);
+  });
 
   // ---------- lightbox ----------
   function bindLightbox() {

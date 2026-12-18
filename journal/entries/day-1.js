@@ -24,5 +24,6 @@ We didn't settle it. We have our differences. But we made the flight, and the tr
     ` },
     { photo: 'photos/day-1/tarmac.jpg', caption: 'Out across the tarmac to the plane' }
   ],
-  signoff: 'Made it. Barely.'
+  signoff: 'Made it. Barely.',
+  commentPrompt: 'Was it living on the edge? Pick a side.'
 });

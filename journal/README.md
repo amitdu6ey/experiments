@@ -12,3 +12,7 @@ A diary-style travel journal: a paper cover, a list of days, and one entry per d
 3. Add `'day-N'` to the `entries` list in `trip.js`.
 
 Entry blocks: `{ text }` (blank line = new paragraph, `*italic*`, `**bold**`), `{ photo, caption }` (add `wide: true` for full width), `{ pair: [photo, photo] }`, `{ gallery: [photos] }`, `{ quote, by }`, `{ note }`.
+
+## Comments
+
+Each day has a comment box powered by [utterances](https://utteranc.es): comments are stored as GitHub issues in this repo (one issue per day, titled `journal day-N`), and readers sign in with GitHub to comment. The utterances GitHub app must be installed on this repo. Set an entry's `commentPrompt` to change the box's heading; remove `comments` from `trip.js` to turn comments off.
