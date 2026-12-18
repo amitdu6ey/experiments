@@ -1,0 +1,39 @@
+name: Journal - retell a reader note
+
+# Started by the Apps Script on the "Trip journal notes" Google Form the moment a
+# reader adds a note. Retells the note (journal/comments/RETELLING.md), adds it to
+# journal/comments/notes.json and republishes the site.
+on:
+  repository_dispatch:
+    types: [journal-note]
+
+permissions:
+  contents: write
+  actions: write
+  models: read
+
+concurrency:
+  group: journal-notes
+  cancel-in-progress: false
+
+jobs:
+  retell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Retell and save the note
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # The note itself is read from the event file inside the script, never
+        # pasted into a shell command.
+        run: node journal/comments/retell.mjs "$GITHUB_EVENT_PATH"
+
+      - name: Publish
+        if: env.NOTE_CHANGED == 'main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run deploy-pokemon.yml --ref main

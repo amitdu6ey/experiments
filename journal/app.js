@@ -279,14 +279,39 @@
         store(LS_NAME, nm);
         f.note.value = '';
         drawComments(sec);
+        pollForRetold(secs);
       });
     });
-    if (window.fetch) {
-      fetch('comments/notes.json?' + Date.now())
-        .then(function (r) { return r.ok ? r.json() : {}; })
-        .catch(function () { return {}; })
-        .then(function (m) { state.notes = m || {}; secs.forEach(drawComments); });
-    }
+    loadNotes(secs);
+  }
+  // Retold notes are read straight from the repo, so a new one shows within a minute
+  // without waiting for the site to republish; the published copy is the fallback.
+  var NOTES_LIVE = 'https://api.github.com/repos/amitdu6ey/experiments/contents/journal/comments/notes.json?ref=main';
+  var pollTimer = null;
+  function getJSON(url, headers) {
+    return fetch(url, { headers: headers || {}, cache: 'no-store' }).then(function (r) { if (!r.ok) throw r; return r.json(); });
+  }
+  function loadNotes(secs) {
+    if (!window.fetch) return Promise.resolve();
+    return getJSON(NOTES_LIVE + '&t=' + Date.now(), { Accept: 'application/vnd.github.raw+json' })
+      .catch(function () { return getJSON('comments/notes.json?' + Date.now()); })
+      .catch(function () { return null; })
+      .then(function (m) { if (m) state.notes = m; secs.forEach(drawComments); });
+  }
+  // After someone adds a note, look for its retold version for a few minutes.
+  function pollForRetold(secs) {
+    var tries = 0;
+    clearInterval(pollTimer);
+    pollTimer = setInterval(function () {
+      tries++;
+      loadNotes(secs).then(function () {
+        var waiting = secs.some(function (sec) {
+          var day = sec.getAttribute('data-day');
+          return pendingFor(day, state.notes[day] || []).length;
+        });
+        if (!waiting || tries >= 12) clearInterval(pollTimer);
+      });
+    }, 15000);
   }
 
   // ---------- lightbox ----------
