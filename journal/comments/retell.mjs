@@ -51,13 +51,14 @@ async function retell() {
       const j = await r.json();
       try { return JSON.parse(j.choices[0].message.content); } catch { /* retry */ }
     } else {
-      console.log(`Model call failed (${r.status}): ${(await r.text()).slice(0, 300)}`);
+      console.log(`::warning::Model call failed (${r.status}): ${(await r.text()).slice(0, 300).replace(/\s+/g, ' ')}`);
     }
     await new Promise(s => setTimeout(s, attempt * 2000));
   }
   throw new Error('Could not retell the note.');
 }
 
+process.on('uncaughtException', e => { console.log(`::error::${String(e && e.message || e).slice(0, 500).replace(/\s+/g, ' ')}`); process.exit(1); });
 const res = await retell();
 if (!res || res.publish !== true || typeof res.text !== 'string' || !res.text.trim()) {
   done(`Left out: ${res && res.reason || 'no text'}.`);
