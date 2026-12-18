@@ -47,11 +47,12 @@ async function retell() {
         messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify({ name, note }) }]
       })
     });
+    const body = await r.text();
     if (r.ok) {
-      const j = await r.json();
-      try { return JSON.parse(j.choices[0].message.content); } catch { /* retry */ }
+      try { return JSON.parse(JSON.parse(body).choices[0].message.content); }
+      catch { console.log(`::warning::Unreadable model reply (${r.status}): ${body.slice(0, 300).replace(/\s+/g, ' ')}`); }
     } else {
-      console.log(`::warning::Model call failed (${r.status}): ${(await r.text()).slice(0, 300).replace(/\s+/g, ' ')}`);
+      console.log(`::warning::Model call failed (${r.status}): ${body.slice(0, 300).replace(/\s+/g, ' ')}`);
     }
     await new Promise(s => setTimeout(s, attempt * 2000));
   }
