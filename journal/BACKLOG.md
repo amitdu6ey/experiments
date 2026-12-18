@@ -74,18 +74,28 @@ Work list for the journal agent (scheduled run or the laptop session). Rules:
     skip-to-content link, buttons reachable by keyboard.
 23. [ ] **README refresh.** How to add a day, photos, notes, and how the backlog works.
 
-## Blocked on Amit
+## Blocked on Amit (laptop worker: GitHub and Docker only, no sign-ups)
 
-24. [ ] **Small container on the Windows laptop.** Docker container serving the journal
-    plus a tiny notes API. *Needs his yes to install Docker Desktop with WSL 2.*
-25. [ ] **Safe public address for the laptop.** Cloudflare Tunnel (no router ports).
-    *Needs his free Cloudflare account; a fixed address also needs a domain he buys.*
-26. [ ] **Instant retold notes.** Laptop server rewrites notes in the journal's voice as
-    they arrive. *Needs an Anthropic API key he enters on the laptop (paid by use).*
-27. [ ] **Fallback switch.** Page uses the laptop server when it answers and GitHub Pages
-    plus the Google Form when it doesn't. *Depends on 24 and 25.*
-28. [ ] **Going live without asking.** Whether finished items may publish to the public
-    site straight away, or wait on the `journal` branch for his OK. *His call.*
+The public site stays on GitHub Pages. The laptop runs a small Docker container that
+works through this backlog and pushes to the `journal` branch on GitHub. Readers never
+connect to the laptop.
+
+24. [ ] **Install Docker Desktop with WSL 2** on DESKTOP-CC93U2N. *Needs his yes.*
+25. [ ] **GitHub access for the worker.** A fine-grained GitHub token limited to
+    amitdu6ey/experiments (contents: read and write), which he creates in GitHub settings
+    and types into the laptop himself. *His to create.*
+26. [ ] **Worker container.** Small image (git, node, Claude Code) with the repo cloned
+    inside; runs one backlog item per cycle, runs the render test, commits and pushes to
+    `journal`. Uses his existing Claude sign-in on the laptop, so it counts toward his plan's
+    usage. Done when: the container restarts on its own after a reboot and pushes a test
+    commit. *Depends on 24 and 25.*
+27. [ ] **Going live without asking.** Whether finished items publish to the public site
+    straight away, or wait on `journal` for his OK. *His call.*
+
+Can't be done within this limit: readers reaching the laptop directly (for example
+notes appearing for everyone the instant they're added). That needs a tunnel service or
+opening a port on his home router. Notes keep going through the Google Form he already has,
+retold by the hourly scheduled run.
 
 ## Done
 
