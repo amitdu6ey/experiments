@@ -4,6 +4,7 @@
   'use strict';
 
   var state = { trip: null, entries: [], photos: [], notes: {} };
+  var VERSION = '20261218a';
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -22,7 +23,7 @@
   function loadEntry(name) {
     return new Promise(function (resolve) {
       var s = document.createElement('script');
-      s.src = 'entries/' + name + '.js';
+      s.src = 'entries/' + name + '.js?v=' + VERSION;
       s.onload = resolve;
       s.onerror = function () { console.warn('Could not load entry', name); resolve(); };
       document.body.appendChild(s);
