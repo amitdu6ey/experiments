@@ -15,4 +15,12 @@ Entry blocks: `{ text }` (blank line = new paragraph, `*italic*`, `**bold**`), `
 
 ## Comments
 
-Each day shows up to 5 notes from readers, drawn in the journal's own style. They are stored as comments on a GitHub issue in this repo titled `journal day-N` with the label `journal-comments`, and read through the public GitHub API. Readers post with the "Add your note" button, which opens that issue on GitHub. The workflow `.github/workflows/journal-comments.yml` creates the issue for each new entry and locks it after the fifth comment. Set an entry's `commentPrompt` to change the heading; remove `comments` from `trip.js` to turn comments off.
+Each day ends with a small note box: name, note, **Add note**. No sign-in.
+
+- A note is sent to a Google Form owned by the author (set in `trip.js` under `comments`).
+- The reader sees their own note on the page straight away.
+- Notes are retold in the journal's voice and published in `comments/notes.json`
+  (rules in `comments/RETELLING.md`). Everyone sees the retold version, marked
+  "retold by the journal".
+- Five notes per day. After five, the box closes for that day.
+- To turn comments off, remove `comments` from `trip.js`.
